@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clarity — AI Decision Coach</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131a;
+  --surface2: #1a1a25;
+  --border: #2a2a3a;
+  --text: #e8e8f0;
+  --text2: #8888aa;
+  --accent: #6c5ce7;
+  --accent2: #a29bfe;
+  --danger: #ff6b6b;
+  --warning: #feca57;
+  --success: #51cf66;
+  --cyan: #66d9ef;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+.app { max-width:900px; margin:0 auto; padding:20px; }
+
+/* Header */
+.header { text-align:center; padding:30px 0 20px; }
+.header h1 { font-family:'Space Grotesk',sans-serif; font-size:2.4rem; background:linear-gradient(135deg,var(--accent2),var(--cyan)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.header p { color:var(--text2); margin-top:6px; font-size:0.95rem; }
+.sponsors { display:flex; gap:8px; justify-content:center; margin-top:12px; flex-wrap:wrap; }
+.sponsors span { background:var(--surface2); padding:4px 12px; border-radius:20px; font-size:0.75rem; color:var(--text2); border:1px solid var(--border); }
+
+/* Tabs */
+.tabs { display:flex; gap:4px; background:var(--surface); border-radius:12px; padding:4px; margin:20px 0; }
+.tab { flex:1; padding:10px; text-align:center; border-radius:10px; cursor:pointer; font-weight:500; color:var(--text2); transition:all .2s; font-size:0.9rem; }
+.tab.active { background:var(--accent); color:#fff; }
+.tab:hover:not(.active) { background:var(--surface2); }
+
+.panel { display:none; }
+.panel.active { display:block; }
+
+/* Voice Input */
+.voice-section { text-align:center; padding:30px 0; }
+.mic-btn { width:100px; height:100px; border-radius:50%; border:3px solid var(--accent); background:var(--surface); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; transition:all .3s; position:relative; }
+.mic-btn:hover { background:var(--accent); transform:scale(1.05); }
+.mic-btn.recording { background:var(--danger); border-color:var(--danger); animation:pulse 1.5s infinite; }
+.mic-btn svg { width:36px; height:36px; fill:var(--text); }
+@keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(255,107,107,.4)} 50%{box-shadow:0 0 0 20px rgba(255,107,107,0)} }
+.mic-label { margin-top:12px; color:var(--text2); font-size:0.85rem; }
+.transcription-box { margin-top:20px; }
+.transcription-box textarea { width:100%; min-height:80px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px; color:var(--text); font-family:inherit; font-size:0.95rem; resize:vertical; }
+.transcription-box textarea::placeholder { color:var(--text2); }
+.analyze-btn { margin-top:14px; padding:12px 32px; background:linear-gradient(135deg,var(--accent),#5a4bd1); color:#fff; border:none; border-radius:10px; font-size:1rem; font-weight:600; cursor:pointer; transition:all .2s; }
+.analyze-btn:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(108,92,231,.4); }
+.analyze-btn:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+
+/* Emotion Display */
+.emotion-bar { display:flex; gap:10px; justify-content:center; margin:16px 0; flex-wrap:wrap; }
+.emotion-chip { padding:6px 14px; border-radius:20px; font-size:0.8rem; font-weight:500; }
+.emotion-chip.high { background:rgba(255,107,107,.15); color:var(--danger); border:1px solid rgba(255,107,107,.3); }
+.emotion-chip.med { background:rgba(254,202,87,.12); color:var(--warning); border:1px solid rgba(254,202,87,.3); }
+.emotion-chip.low { background:rgba(81,207,102,.12); color:var(--success); border:1px solid rgba(81,207,102,.3); }
+
+/* Report */
+.report { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:24px; margin-top:20px; line-height:1.7; }
+.report h2 { font-family:'Space Grotesk',sans-serif; font-size:1.3rem; margin-bottom:12px; }
+.report h3 { color:var(--accent2); margin:18px 0 8px; font-size:1.05rem; }
+.report ul { padding-left:20px; }
+.report li { margin:4px 0; }
+.report .risk { display:inline-block; padding:4px 14px; border-radius:20px; font-weight:700; font-size:0.9rem; margin:6px 0; }
+.report .risk.high { background:rgba(255,107,107,.2); color:var(--danger); }
+.report .risk.med { background:rgba(254,202,87,.15); color:var(--warning); }
+.report .risk.low { background:rgba(81,207,102,.15); color:var(--success); }
+.report blockquote { border-left:3px solid var(--accent); padding-left:14px; margin:10px 0; color:var(--text2); font-style:italic; }
+.report strong { color:var(--accent2); }
+.report em { color:var(--cyan); font-style:normal; }
+
+/* Chat */
+.chat-container { background:var(--surface); border-radius:14px; border:1px solid var(--border); overflow:hidden; margin-top:10px; }
+.chat-messages { height:400px; overflow-y:auto; padding:20px; }
+.msg { margin-bottom:14px; max-width:85%; }
+.msg.user { margin-left:auto; }
+.msg .bubble { padding:12px 16px; border-radius:14px; font-size:0.92rem; line-height:1.5; }
+.msg.user .bubble { background:var(--accent); color:#fff; border-bottom-right-radius:4px; }
+.msg.assistant .bubble { background:var(--surface2); border:1px solid var(--border); border-bottom-left-radius:4px; }
+.msg .meta { font-size:0.7rem; color:var(--text2); margin-top:4px; }
+.chat-input { display:flex; border-top:1px solid var(--border); }
+.chat-input input { flex:1; padding:14px 16px; background:transparent; border:none; color:var(--text); font-size:0.95rem; outline:none; }
+.chat-input button { padding:14px 24px; background:var(--accent); color:#fff; border:none; cursor:pointer; font-weight:600; }
+
+/* History */
+.history-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:12px; }
+.history-card h4 { font-size:0.95rem; margin-bottom:8px; }
+.history-card .meta-row { display:flex; gap:10px; flex-wrap:wrap; }
+.history-card .tag { padding:3px 10px; border-radius:12px; font-size:0.75rem; }
+
+.patterns-box { background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:16px; }
+.patterns-box h3 { color:var(--accent2); margin-bottom:10px; }
+.patterns-box li { margin:6px 0; color:var(--text2); }
+
+/* Loading */
+.loading { text-align:center; padding:40px; }
+.spinner { width:40px; height:40px; border:3px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; margin:0 auto 12px; }
+@keyframes spin { to{transform:rotate(360deg)} }
+.loading p { color:var(--text2); font-size:0.9rem; }
+
+/* Graph Viz */
+.graph-section { margin-top:20px; }
+.graph-canvas { background:var(--surface); border:1px solid var(--border); border-radius:14px; height:300px; position:relative; overflow:hidden; }
+.graph-node { position:absolute; padding:6px 12px; border-radius:20px; font-size:0.7rem; font-weight:600; white-space:nowrap; cursor:default; transition:all .3s; }
+.graph-node:hover { transform:scale(1.1); z-index:10; }
+.graph-node.user { background:var(--accent); color:#fff; }
+.graph-node.decision { background:var(--surface2); border:1px solid var(--accent2); color:var(--accent2); }
+.graph-node.emotion { background:rgba(255,107,107,.15); border:1px solid var(--danger); color:var(--danger); }
+.graph-node.bias { background:rgba(254,202,87,.12); border:1px solid var(--warning); color:var(--warning); }
+.graph-line { position:absolute; height:1px; background:var(--border); transform-origin:left center; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <div class="header">
+    <h1>✦ Clarity</h1>
+    <p>AI Decision Coach — catch your cognitive blind spots before you commit</p>
+    <div class="sponsors">
+      <span>🎤 Modulate</span><span>🔍 Yutori</span><span>🕸 Neo4j</span><span>☁️ Render ×2</span><span>🧠 Claude</span>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('voice')">🎤 Voice Input</div>
+    <div class="tab" onclick="switchTab('chat')">💬 Chat</div>
+    <div class="tab" onclick="switchTab('history')">📊 History</div>
+  </div>
+
+  <!-- Voice Panel -->
+  <div id="panel-voice" class="panel active">
+    <div class="voice-section">
+      <button class="mic-btn" id="micBtn" onclick="toggleRecording()">
+        <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+      </button>
+      <div class="mic-label" id="micLabel">Click to record your decision</div>
+
+      <div id="emotionDisplay" class="emotion-bar" style="display:none;"></div>
+
+      <div class="transcription-box">
+        <textarea id="transcription" placeholder="Your decision will appear here after recording, or type it directly...&#10;&#10;Example: I'm thinking about leaving my stable job to join an early-stage startup. The equity could be worth a lot but I have a family to support."></textarea>
+      </div>
+
+      <button class="analyze-btn" id="analyzeBtn" onclick="analyzeDecision()">
+        ⚡ Analyze for Cognitive Biases
+      </button>
+    </div>
+
+    <div id="loadingSection" class="loading" style="display:none;">
+      <div class="spinner"></div>
+      <p id="loadingText">Analyzing your decision across 4 bias dimensions...</p>
+    </div>
+
+    <div id="reportSection" style="display:none;"></div>
+  </div>
+
+  <!-- Chat Panel -->
+  <div id="panel-chat" class="panel">
+    <div class="chat-container">
+      <div class="chat-messages" id="chatMessages">
+        <div class="msg assistant">
+          <div class="bubble">Hi! I'm Clarity, your decision coach. After running a voice analysis, you can chat with me here to dig deeper into any aspect of the analysis. What's on your mind?</div>
+        </div>
+      </div>
+      <div class="chat-input">
+        <input type="text" id="chatInput" placeholder="Ask about your decision..." onkeypress="if(event.key==='Enter')sendChat()">
+        <button onclick="sendChat()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Panel -->
+  <div id="panel-history" class="panel">
+    <div id="patternsBox" class="patterns-box" style="display:none;"></div>
+    <div id="historyList"></div>
+    <div id="graphSection" class="graph-section">
+      <h3 style="color:var(--accent2);margin-bottom:12px;">Decision Context Graph (Neo4j)</h3>
+      <div class="graph-canvas" id="graphCanvas"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = window.location.origin;
+let mediaRecorder = null;
+let audioChunks = [];
+let isRecording = false;
+let recognition = null;
+let currentSessionId = null;
+let currentEmotions = null;
+
+// ---- Speech Recognition (browser) ----
+if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = 'en-US';
+  recognition.onresult = (e) => {
+    let transcript = '';
+    for (let i = 0; i < e.results.length; i++) {
+      transcript += e.results[i][0].transcript;
+    }
+    document.getElementById('transcription').value = transcript;
+  };
+}
+
+// ---- Recording ----
+async function toggleRecording() {
+  if (isRecording) { stopRecording(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = [];
+    mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+    mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
+    mediaRecorder.onstop = () => { stream.getTracks().forEach(t => t.stop()); sendAudioToModulate(); };
+    mediaRecorder.start(250);
+    if (recognition) recognition.start();
+    isRecording = true;
+    document.getElementById('micBtn').classList.add('recording');
+    document.getElementById('micLabel').textContent = '🔴 Recording... Click to stop';
+  } catch (err) {
+    alert('Microphone access denied. You can type your decision instead.');
+  }
+}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+  if (recognition) try { recognition.stop(); } catch(e) {}
+  isRecording = false;
+  document.getElementById('micBtn').classList.remove('recording');
+  document.getElementById('micLabel').textContent = 'Click to record again';
+}
+
+async function sendAudioToModulate() {
+  const blob = new Blob(audioChunks, { type: 'audio/webm' });
+  const form = new FormData();
+  form.append('audio', blob, 'recording.webm');
+  form.append('transcription', document.getElementById('transcription').value);
+  form.append('user_id', 'default_user');
+
+  try {
+    document.getElementById('micLabel').textContent = '🎧 Analyzing voice emotions via Modulate...';
+    const resp = await fetch(`${API}/api/voice/analyze`, { method: 'POST', body: form });
+    if (!resp.ok) throw new Error(await resp.text());
+    const data = await resp.json();
+
+    if (data.transcription) document.getElementById('transcription').value = data.transcription;
+    currentSessionId = data.session_id;
+    currentEmotions = data.emotion_profile;
+    showEmotions(data.emotion_profile);
+    document.getElementById('micLabel').textContent = '✅ Emotions detected! Edit transcription if needed, then analyze.';
+  } catch (err) {
+    console.error(err);
+    document.getElementById('micLabel').textContent = '⚠️ Voice analysis error — you can still type and analyze.';
+    // Generate fallback emotions
+    currentEmotions = { stress: 0.5, confidence: 0.6, uncertainty: 0.4, excitement: 0.3, sadness: 0.1 };
+    showEmotions(currentEmotions);
+  }
+}
+
+function showEmotions(emo) {
+  const el = document.getElementById('emotionDisplay');
+  el.style.display = 'flex';
+  el.innerHTML = Object.entries(emo).map(([k, v]) => {
+    const cls = v > 0.6 ? 'high' : v > 0.35 ? 'med' : 'low';
+    return `<span class="emotion-chip ${cls}">${k}: ${(v*100).toFixed(0)}%</span>`;
+  }).join('');
+}
+
+// ---- Analysis ----
+async function analyzeDecision() {
+  const text = document.getElementById('transcription').value.trim();
+  if (!text) { alert('Please record or type your decision first.'); return; }
+
+  const emotions = currentEmotions || { stress:0.5, confidence:0.6, uncertainty:0.4, excitement:0.3, sadness:0.1 };
+  if (!currentEmotions) showEmotions(emotions);
+
+  document.getElementById('analyzeBtn').disabled = true;
+  document.getElementById('loadingSection').style.display = 'block';
+  document.getElementById('reportSection').style.display = 'none';
+
+  const steps = [
+    'Detecting framing bias...',
+    'Researching counter-arguments via Yutori...',
+    'Analyzing emotional reactivity from voice...',
+    'Calibrating confidence levels...',
+    'Checking historical patterns in Neo4j...',
+    'Generating comprehensive bias report...',
+  ];
+  let step = 0;
+  const stepInterval = setInterval(() => {
+    if (step < steps.length) document.getElementById('loadingText').textContent = steps[step++];
+  }, 2500);
+
+  try {
+    const resp = await fetch(`${API}/api/decision/analyze`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transcription: text, emotion_profile: emotions, user_id: 'default_user', session_id: currentSessionId }),
+    });
+    if (!resp.ok) throw new Error(await resp.text());
+    const data = await resp.json();
+    clearInterval(stepInterval);
+    currentSessionId = data.session_id;
+
+    showReport(data.reply, data.bias_report);
+    loadHistory();
+  } catch (err) {
+    clearInterval(stepInterval);
+    console.error(err);
+    document.getElementById('reportSection').innerHTML = `<div class="report"><h2>⚠️ Error</h2><p>${err.message}</p><p>Check that GEMINI_API_KEY is set in .env. Restart the server after changing .env.</p></div>`;
+    document.getElementById('reportSection').style.display = 'block';
+  } finally {
+    document.getElementById('analyzeBtn').disabled = false;
+    document.getElementById('loadingSection').style.display = 'none';
+  }
+}
+
+function showReport(markdown, biasReport) {
+  // Simple markdown → HTML
+  let html = markdown
+    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/^  • (.+)$/gm, '<li>$1</li>')
+    .replace(/^  (\d+)\. (.+)$/gm, '<li>$2</li>')
+    .replace(/\n/g, '<br>');
+
+  // Add risk badge
+  const risk = biasReport?.risk_score || 0;
+  const riskCls = risk > 0.65 ? 'high' : risk > 0.35 ? 'med' : 'low';
+  const riskLabel = risk > 0.65 ? '⚠️ High Bias Risk' : risk > 0.35 ? '🔶 Moderate Risk' : '✅ Low Risk';
+
+  document.getElementById('reportSection').innerHTML =
+    `<div class="report">
+      <span class="risk ${riskCls}">${riskLabel} (${(risk*100).toFixed(0)}%)</span>
+      ${html}
+    </div>`;
+  document.getElementById('reportSection').style.display = 'block';
+}
+
+// ---- Chat ----
+async function sendChat() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+
+  if (!currentSessionId) currentSessionId = 'fallback_' + Date.now();
+  addChatMsg('user', msg);
+
+  try {
+    const resp = await fetch(`${API}/api/conversation`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg, session_id: currentSessionId, user_id: 'default_user' }),
+    });
+    const data = await resp.json();
+    currentSessionId = data.session_id;
+    addChatMsg('assistant', data.reply);
+  } catch (err) {
+    addChatMsg('assistant', '⚠️ Error: ' + err.message);
+  }
+}
+
+function addChatMsg(role, content) {
+  const el = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  // Basic markdown for assistant
+  let html = content;
+  if (role === 'assistant') {
+    html = content.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+  }
+  div.innerHTML = `<div class="bubble">${html}</div><div class="meta">${role === 'user' ? 'You' : 'Clarity'} · just now</div>`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+// ---- History ----
+async function loadHistory() {
+  try {
+    const resp = await fetch(`${API}/api/history/default_user`);
+    const data = await resp.json();
+
+    // Patterns
+    const pb = document.getElementById('patternsBox');
+    if (data.patterns?.patterns?.length) {
+      pb.style.display = 'block';
+      pb.innerHTML = `<h3>📊 Your Decision Patterns</h3><ul>${data.patterns.patterns.map(p => `<li>${p}</li>`).join('')}</ul>
+        <p style="margin-top:8px;color:var(--text2)">Based on ${data.patterns.total} tracked decisions · Avg stress: ${(data.patterns.avg_stress*100).toFixed(0)}% · Avg confidence: ${(data.patterns.avg_confidence*100).toFixed(0)}%</p>`;
+    }
+
+    // Decision list
+    const hl = document.getElementById('historyList');
+    if (data.decisions?.length) {
+      hl.innerHTML = data.decisions.map(d => `
+        <div class="history-card">
+          <h4>${d.description}</h4>
+          <div class="meta-row">
+            <span class="tag" style="background:${d.status==='made'?'rgba(108,92,231,.2)':d.status==='revisited'?'rgba(254,202,87,.15)':'rgba(81,207,102,.12)'};color:${d.status==='made'?'var(--accent2)':d.status==='revisited'?'var(--warning)':'var(--success)'}">${d.status}</span>
+            <span class="tag" style="background:rgba(255,107,107,.1);color:var(--danger)">stress: ${(d.stress*100).toFixed(0)}%</span>
+            <span class="tag" style="background:rgba(102,217,239,.1);color:var(--cyan)">confidence: ${(d.confidence*100).toFixed(0)}%</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Draw graph
+    drawGraph(data.decisions || []);
+  } catch (e) { console.error('History load error:', e); }
+}
+
+function drawGraph(decisions) {
+  const canvas = document.getElementById('graphCanvas');
+  canvas.innerHTML = '';
+  if (!decisions.length) { canvas.innerHTML = '<p style="padding:20px;color:var(--text2)">Make decisions to see your context graph grow!</p>'; return; }
+
+  const W = canvas.offsetWidth, H = canvas.offsetHeight;
+  // User node at center
+  addNode(canvas, 'You', W/2-20, H/2-12, 'user');
+
+  decisions.forEach((d, i) => {
+    const angle = (i / decisions.length) * Math.PI * 2 - Math.PI/2;
+    const r = Math.min(W, H) * 0.35;
+    const x = W/2 + Math.cos(angle) * r - 40;
+    const y = H/2 + Math.sin(angle) * r - 10;
+
+    drawLine(canvas, W/2, H/2, x+40, y+10);
+    addNode(canvas, d.description.substring(0, 25) + '...', x, y, 'decision');
+
+    // Emotion sub-node
+    const ex = x + Math.cos(angle) * 60;
+    const ey = y + Math.sin(angle) * 40;
+    drawLine(canvas, x+40, y+10, ex+30, ey+8);
+    addNode(canvas, `stress:${(d.stress*100).toFixed(0)}%`, ex, ey, 'emotion');
+  });
+}
+
+function addNode(parent, text, x, y, cls) {
+  const n = document.createElement('div');
+  n.className = `graph-node ${cls}`;
+  n.textContent = text;
+  n.style.left = Math.max(0, x) + 'px';
+  n.style.top = Math.max(0, y) + 'px';
+  parent.appendChild(n);
+}
+
+function drawLine(parent, x1, y1, x2, y2) {
+  const l = document.createElement('div');
+  l.className = 'graph-line';
+  const len = Math.sqrt((x2-x1)**2 + (y2-y1)**2);
+  const angle = Math.atan2(y2-y1, x2-x1) * 180 / Math.PI;
+  l.style.width = len + 'px';
+  l.style.left = x1 + 'px';
+  l.style.top = y1 + 'px';
+  l.style.transform = `rotate(${angle}deg)`;
+  parent.appendChild(l);
+}
+
+// ---- Tabs ----
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('panel-' + name).classList.add('active');
+  if (name === 'history') loadHistory();
+}
+
+// Init
+loadHistory();
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+# render.yaml — Render Blueprint
+# Deploys 2 services: Web Service + PostgreSQL
+# This satisfies the "2 Render services" sponsor requirement
+
+services:
+  - type: web
+    name: clarity-api
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: NEO4J_URI
+        sync: false
+      - key: NEO4J_USER
+        sync: false
+      - key: NEO4J_PASSWORD
+        sync: false
+      - key: YUTORI_API_KEY
+        sync: false
+      - key: MODULATE_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: clarity-db
+          property: connectionString
+
+databases:
+  - name: clarity-db
+    plan: free
+    databaseName: clarity
+    user: clarity_user
